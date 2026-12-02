@@ -79,8 +79,20 @@
     }
     .qhint { margin: 18px 0 0; font-size: 14px; color: var(--muted); }
 
-    /* 六個市場：任何寬度都由上往下排，名稱一行、三個按鈕在下一行 */
-    .markets { margin-top: 8px; }
+    /* 資金池：風險池、避險池兩區；每區先總體流向，再三個市場（任何寬度都由上往下排） */
+    .markets { margin-top: 8px; display: grid; gap: 16px; }
+    .pool { border: 2px solid var(--line); border-radius: 16px; padding: 4px 16px 8px; background: #fff; }
+    .pool.risk { border-color: #f3c3bd; }
+    .pool.safe { border-color: #bfd3f2; }
+    .pool-head { display: flex; align-items: center; gap: 10px; margin: 0 -16px 4px; padding: 12px 16px; border-radius: 14px 14px 0 0; }
+    .pool.risk .pool-head { background: #fdf0ee; }
+    .pool.safe .pool-head { background: #eef4fd; }
+    .pool-head b { font-size: 18px; color: var(--ink); white-space: nowrap; }
+    .pool-head span { font-size: 13px; color: var(--muted); }
+    .market.total { background: var(--gold-soft); margin: 4px -16px 6px; padding: 12px 16px; border-bottom: 0; }
+    .market.total .name { color: #6b5200; }
+    .market.total .name small { font-weight: 600; color: #8a6d1a; font-size: 12.5px; }
+    .market.sub .name { font-size: 15.5px; }
     .market { padding: 14px 0; border-bottom: 1px solid #eef1f5; }
     .market:last-child { border-bottom: 0; }
     .market .name { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--ink); margin-bottom: 10px; font-size: 16.5px; }
@@ -122,7 +134,7 @@
     <div class="logo">策</div>
     <div>
       <h1>未來金融策略師</h1>
-      <p>判讀歷史金融事件，預測六大市場的方向</p>
+      <p>判讀歷史金融事件，推演風險池與避險池的資金流向</p>
     </div>
   </div>
 </header>
@@ -160,7 +172,7 @@
     <div class="steps"><span class="on"></span><span class="on"></span></div>
     <span class="badge" id="badgeInfo">班級・組別・題號</span>
     <div id="qbox" class="qbox" aria-live="polite">（載入中…）</div>
-    <p class="qhint">請判斷這個事件對下列六大市場的影響：<b>正面</b>、<b>中性</b>（影響不明顯或明顯分化）或 <b>負面</b>。</p>
+    <p class="qhint">依講義的分析架構作答：每個資金池<b>先判斷總體流向</b>，再判斷池內三個市場。<br>每項選 <b>正面</b>、<b>中性</b>（影響不明顯或明顯分化）或 <b>負面</b>。</p>
 
     <div class="markets" id="markets"></div>
 
@@ -191,14 +203,14 @@
 const GAS_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxzPyV4gEfQ4mbpXXt8umJaagig7fF-Hqqn6TC0EnrOvTROzSPLb55bVokJP3AqmooeyA/exec';
 const CLASSES = ['A', 'B', 'C'];
 const MAX_GROUP = 50, MAX_QNO = 16;
-const MARKETS = [
-  { key: 'stock', name: '股市',     icon: '📈' },
-  { key: 'bond',  name: '債市',     icon: '📜' },
-  { key: 'fx',    name: '美元指數', icon: '💵' },
-  { key: 'com',   name: '原物料',   icon: '🛢️' },
-  { key: 're',    name: '房地產',   icon: '🏠' },
-  { key: 'gold',  name: '黃金',     icon: '🥇' },
+// 依講義架構：資金池總體流向 → 池內三大市場（共 8 項，每項答對 1 分）
+const POOLS = [
+  { key: 'risk', cls: 'risk', name: '風險池', icon: '🔥', desc: '股票、原物料、房地產等風險性資產',
+    markets: [{ key: 'stock', name: '股票市場', icon: '📈' }, { key: 'com', name: '原物料市場', icon: '🛢️' }, { key: 're', name: '房地產市場', icon: '🏠' }] },
+  { key: 'safe', cls: 'safe', name: '避險池', icon: '🛡️', desc: '債券、美元、黃金等避險資產',
+    markets: [{ key: 'bond', name: '債券市場', icon: '📜' }, { key: 'fx', name: '美元市場', icon: '💵' }, { key: 'gold', name: '黃金市場', icon: '🥇' }] },
 ];
+const MARKETS = POOLS.flatMap(p => [{ key: p.key, name: p.name + '（總體）' }, ...p.markets]);
 const CHOICES = [
   { v: '+', t: '正面', cls: 'up' },
   { v: '0', t: '中性', cls: 'flat' },
@@ -232,13 +244,19 @@ const state = { cls: '', fetching: false, submitting: false, ctx: null };
   for (let i = 1; i <= MAX_GROUP; i++) $('group').add(new Option(`第 ${i} 組`, String(i)));
   for (let i = 1; i <= MAX_QNO; i++) $('qno').add(new Option(`第 ${i} 題`, String(i)));
 
-  $('markets').innerHTML = MARKETS.map(m => `
-    <div class="market">
-      <div class="name" id="lbl_${m.key}"><i aria-hidden="true">${m.icon}</i>${m.name}</div>
+  const row = (m, label, extra) => `
+    <div class="market ${extra}">
+      <div class="name" id="lbl_${m.key}">${label}</div>
       <div class="radio-group" role="radiogroup" aria-labelledby="lbl_${m.key}" data-market="${m.key}">
         ${CHOICES.map(c => `<label class="chip ${c.cls}"><input type="radio" name="${m.key}" value="${c.v}"><span>${c.t}</span></label>`).join('')}
       </div>
-    </div>`).join('');
+    </div>`;
+  $('markets').innerHTML = POOLS.map(p => `
+    <section class="pool ${p.cls}">
+      <div class="pool-head"><b>${p.icon} ${p.name}</b><span>${p.desc}</span></div>
+      ${row(p, `① ${p.name}資金總體流向 <small>（整個資金池）</small>`, 'total')}
+      ${p.markets.map((m, i) => row(m, `<i aria-hidden="true">${m.icon}</i>${['②', '③', '④'][i]} ${m.name}`, 'sub')).join('')}
+    </section>`).join('');
   $('markets').addEventListener('change', e => {
     const g = e.target.closest('.radio-group'); if (!g) return;
     g.querySelectorAll('.chip').forEach(ch => ch.classList.toggle('active', ch.querySelector('input').checked));
