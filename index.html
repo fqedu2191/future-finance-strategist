@@ -120,6 +120,18 @@
     .foot { text-align: center; color: var(--muted); font-size: 12.5px; margin: 18px 0 0; }
 
     @media (max-width: 600px) { .actions .btn { flex: 1 1 100%; } }
+    @media (max-width: 360px) {
+      .chip { font-size: 14.5px; padding: 8px 2px; }
+      .pool { padding: 4px 12px 8px; }
+      .pool-head, .market.total { margin-left: -12px; margin-right: -12px; padding-left: 12px; padding-right: 12px; }
+    }
+    /* 大螢幕（電腦、投影）：作答頁加寬，風險池與避險池左右並排 */
+    @media (min-width: 960px) {
+      .hero .in, .wrap { max-width: 1120px; }
+      #step1, #step3 { max-width: 760px; margin-left: auto; margin-right: auto; }
+      .markets { grid-template-columns: 1fr 1fr; align-items: start; }
+      .radio-group { max-width: none; }
+    }
 
     #spinner { position: fixed; inset: 0; z-index: 9999; display: none; }
     .spinner-overlay { position: absolute; inset: 0; background: rgba(255,255,255,.75); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
