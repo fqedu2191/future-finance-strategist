@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#0f1f3d" />
+  <title>未來金融策略師｜作答系統</title>
+  <meta http-equiv="Cache-Control" content="no-cache" />
+  <style>
+    :root {
+      --navy: #0f1f3d; --navy-2: #1b3a6b; --gold: #c9a227; --gold-soft: #fbf3dc;
+      --ink: #0f1f3d; --text: #1f2937; --muted: #64748b; --line: #e2e8f0; --bg: #f3f5f9;
+      --up: #15803d; --up-bg: #e9f8ee; --flat: #475569; --flat-bg: #eef2f7; --down: #b42318; --down-bg: #fdecea;
+      --radius: 18px; --shadow: 0 12px 32px rgba(15,31,61,.10);
+      --gutter: clamp(14px, 4vw, 32px);
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text); line-height: 1.55;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      padding-bottom: max(var(--gutter), env(safe-area-inset-bottom));
+    }
+    .hero {
+      background:
+        radial-gradient(circle at 85% 0%, rgba(201,162,39,.28), transparent 45%),
+        linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 100%);
+      color: #fff;
+      padding: calc(var(--gutter) + 6px) var(--gutter) 64px;
+      padding-left: max(var(--gutter), env(safe-area-inset-left));
+      padding-right: max(var(--gutter), env(safe-area-inset-right));
+    }
+    .hero .in { max-width: 760px; margin: 0 auto; display: flex; align-items: center; gap: 14px; }
+    .logo { flex: 0 0 auto; width: 52px; height: 52px; border-radius: 14px; background: var(--gold); color: var(--navy); display: grid; place-items: center; font-weight: 800; font-size: 24px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+    .hero h1 { margin: 0; font-size: clamp(24px, 6vw, 32px); letter-spacing: .04em; }
+    .hero p { margin: 2px 0 0; color: #c7d2e6; font-size: 14px; }
+    .wrap { max-width: 760px; margin: -44px auto 0; padding: 0 var(--gutter); padding-left: max(var(--gutter), env(safe-area-inset-left)); padding-right: max(var(--gutter), env(safe-area-inset-right)); }
+    .card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); padding: clamp(18px, 4.5vw, 28px); }
+    .steps { display: flex; gap: 8px; margin-bottom: 18px; }
+    .steps span { flex: 1; height: 5px; border-radius: 5px; background: var(--line); }
+    .steps span.on { background: var(--gold); }
+    .card h2 { margin: 0 0 4px; font-size: 20px; color: var(--ink); }
+    .sub { color: var(--muted); margin: 0 0 18px; font-size: 14px; }
+    .field-label { display: block; font-weight: 700; margin: 16px 0 8px; color: var(--ink); }
+
+    .seg { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 10px; }
+    .seg button {
+      min-height: 52px; border: 2px solid var(--line); background: #fff; border-radius: 14px;
+      font-size: 18px; font-weight: 800; color: var(--ink); cursor: pointer; font-family: inherit;
+      touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    }
+    .seg button[aria-pressed="true"] { border-color: var(--navy); background: var(--navy); color: #fff; box-shadow: inset 0 -4px 0 var(--gold); }
+
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 0 14px; }
+    select {
+      width: 100%; min-height: 52px; padding: 12px 14px; border: 2px solid var(--line); border-radius: 14px;
+      font-size: 17px; background: #fff; color: inherit; font-family: inherit; appearance: auto;
+    }
+    select:focus, .seg button:focus-visible, .chip:focus-within, .btn:focus-visible { outline: 3px solid rgba(201,162,39,.6); outline-offset: 2px; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      min-height: 52px; padding: 12px 20px; border: 0; border-radius: 14px;
+      font-size: 17px; font-weight: 800; cursor: pointer; font-family: inherit; touch-action: manipulation;
+    }
+    .btn.primary { background: var(--navy); color: #fff; }
+    .btn.primary:hover { background: var(--navy-2); }
+    .btn.gold { background: var(--gold); color: var(--navy); }
+    .btn.secondary { background: #e9edf4; color: var(--ink); }
+    .btn[disabled] { opacity: .6; cursor: not-allowed; }
+    .actions { display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+    .actions .btn.primary, .actions .btn.gold { flex: 1 1 auto; }
+    .hidden { display: none !important; }
+
+    .badge { display: inline-flex; gap: 6px; align-items: center; padding: 6px 14px; border-radius: 999px; background: var(--gold-soft); color: #6b5200; font-weight: 800; font-size: 14px; }
+    .qbox {
+      margin-top: 12px; padding: 16px 18px; border-radius: 14px; background: #f8fafc; border-left: 5px solid var(--gold);
+      white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16.5px; line-height: 1.85;
+    }
+    .qhint { margin: 18px 0 0; font-size: 14px; color: var(--muted); }
+
+    /* 六個市場：任何寬度都由上往下排，名稱一行、三個按鈕在下一行 */
+    .markets { margin-top: 8px; }
+    .market { padding: 14px 0; border-bottom: 1px solid #eef1f5; }
+    .market:last-child { border-bottom: 0; }
+    .market .name { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--ink); margin-bottom: 10px; font-size: 16.5px; }
+    .market .name i { font-style: normal; width: 30px; height: 30px; border-radius: 9px; background: var(--flat-bg); display: grid; place-items: center; font-size: 16px; }
+    .radio-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 520px; }
+    .chip {
+      display: flex; align-items: center; justify-content: center; gap: 4px;
+      min-height: 48px; padding: 8px 6px; border: 2px solid var(--line); background: #fff; border-radius: 12px;
+      cursor: pointer; user-select: none; -webkit-user-select: none; font-weight: 700; font-size: 15.5px; white-space: nowrap;
+      -webkit-tap-highlight-color: transparent; transition: background .12s, border-color .12s;
+    }
+    .chip input { position: absolute; opacity: 0; pointer-events: none; }
+    .chip.up.active   { border-color: var(--up);   background: var(--up-bg);   color: var(--up); }
+    .chip.flat.active { border-color: var(--flat); background: var(--flat-bg); color: var(--flat); }
+    .chip.down.active { border-color: var(--down); background: var(--down-bg); color: var(--down); }
+    .chip.active::before { content: '✓'; }
+
+    .alert { margin-top: 14px; padding: 12px 14px; border-radius: 12px; overflow-wrap: anywhere; font-weight: 600; }
+    .alert.ok { background: var(--up-bg); border: 1px solid #b7ebc6; color: #166534; }
+    .alert.err { background: var(--down-bg); border: 1px solid #f5c2bc; color: var(--down); }
+    .done { text-align: center; padding: 10px 0 4px; }
+    .done .big { font-size: 46px; line-height: 1; }
+    .done h3 { margin: 10px 0 4px; font-size: 22px; color: var(--ink); }
+    .done p { margin: 0; color: var(--muted); }
+    .foot { text-align: center; color: var(--muted); font-size: 12.5px; margin: 18px 0 0; }
+
+    @media (max-width: 600px) { .actions .btn { flex: 1 1 100%; } }
+
+    #spinner { position: fixed; inset: 0; z-index: 9999; display: none; }
+    .spinner-overlay { position: absolute; inset: 0; background: rgba(255,255,255,.75); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+    .spinner { width: 50px; height: 50px; border: 6px solid #cbd5e1; border-top-color: var(--gold); border-radius: 50%; animation: spin 1s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+  </style>
+</head>
+<body>
+<header class="hero">
+  <div class="in">
+    <div class="logo">策</div>
+    <div>
+      <h1>未來金融策略師</h1>
+      <p>判讀歷史金融事件，預測六大市場的方向</p>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <!-- Step 1：班級、組別、題號 -->
+  <section id="step1" class="card">
+    <div class="steps"><span class="on"></span><span></span></div>
+    <h2>選擇班級與題目</h2>
+    <p class="sub">依序選好 <b>班級</b>、<b>組別</b> 與 <b>題號</b>，再按「顯示題目」。</p>
+
+    <span class="field-label" id="clsLabel">班級</span>
+    <div class="seg" id="classSeg" role="group" aria-labelledby="clsLabel"></div>
+
+    <div class="row">
+      <div>
+        <label class="field-label" for="group">組別</label>
+        <select id="group"><option value="" selected disabled>— 請選擇組別 —</option></select>
+      </div>
+      <div>
+        <label class="field-label" for="qno">題號（1–<span id="qnoMax"></span>）</label>
+        <select id="qno"><option value="" selected disabled>— 請選擇題號 —</option></select>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="btnFetch" class="btn primary" type="button">顯示題目 →</button>
+      <button id="btnReset1" class="btn secondary" type="button">清除</button>
+    </div>
+    <div id="msg1" aria-live="polite"></div>
+  </section>
+
+  <!-- Step 2：題目與作答 -->
+  <section id="step2" class="card hidden">
+    <div class="steps"><span class="on"></span><span class="on"></span></div>
+    <span class="badge" id="badgeInfo">班級・組別・題號</span>
+    <div id="qbox" class="qbox" aria-live="polite">（載入中…）</div>
+    <p class="qhint">請判斷這個事件對下列六大市場的影響：<b>正面</b>、<b>中性</b>（影響不明顯或明顯分化）或 <b>負面</b>。</p>
+
+    <div class="markets" id="markets"></div>
+
+    <div class="actions">
+      <button id="btnSubmit" class="btn gold" type="button">送出作答</button>
+      <button id="btnBack" class="btn secondary" type="button">← 返回</button>
+    </div>
+    <div id="msg2" aria-live="polite"></div>
+  </section>
+
+  <!-- Step 3：已送出 -->
+  <section id="step3" class="card hidden">
+    <div class="done">
+      <div class="big">✅</div>
+      <h3>已送出</h3>
+      <p id="doneInfo"></p>
+    </div>
+    <div class="actions">
+      <button id="btnNext" class="btn primary" type="button">作答下一題</button>
+    </div>
+  </section>
+
+  <p class="foot">由後端批改並記錄分數；本頁不顯示正解與分數。</p>
+</div>
+
+<script>
+/* ===== 系統設定（增減班級、組別、題數只要改這裡） ===== */
+const GAS_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxzPyV4gEfQ4mbpXXt8umJaagig7fF-Hqqn6TC0EnrOvTROzSPLb55bVokJP3AqmooeyA/exec';
+const CLASSES = ['A', 'B', 'C'];
+const MAX_GROUP = 50, MAX_QNO = 16;
+const MARKETS = [
+  { key: 'stock', name: '股市',     icon: '📈' },
+  { key: 'bond',  name: '債市',     icon: '📜' },
+  { key: 'fx',    name: '美元指數', icon: '💵' },
+  { key: 'com',   name: '原物料',   icon: '🛢️' },
+  { key: 're',    name: '房地產',   icon: '🏠' },
+  { key: 'gold',  name: '黃金',     icon: '🥇' },
+];
+const CHOICES = [
+  { v: '+', t: '正面', cls: 'up' },
+  { v: '0', t: '中性', cls: 'flat' },
+  { v: '-', t: '負面', cls: 'down' },
+];
+
+/* ===== 工具函式 ===== */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(id, text, ok = true) {
+  $(id).innerHTML = text ? `<div class="alert ${ok ? 'ok' : 'err'}">${esc(text)}</div>` : '';
+}
+function showStep(n) {
+  [1, 2, 3].forEach(i => $('step' + i).classList.toggle('hidden', i !== n));
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+const state = { cls: '', fetching: false, submitting: false, ctx: null };
+
+/* ===== 初始化 ===== */
+(function init() {
+  const seg = $('classSeg');
+  seg.style.setProperty('--n', CLASSES.length);
+  seg.innerHTML = CLASSES.map(c => `<button type="button" data-cls="${c}" aria-pressed="false">${c} 班</button>`).join('');
+  seg.addEventListener('click', e => {
+    const b = e.target.closest('[data-cls]'); if (!b) return;
+    state.cls = b.dataset.cls;
+    seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  });
+
+  $('qnoMax').textContent = MAX_QNO;
+  for (let i = 1; i <= MAX_GROUP; i++) $('group').add(new Option(`第 ${i} 組`, String(i)));
+  for (let i = 1; i <= MAX_QNO; i++) $('qno').add(new Option(`第 ${i} 題`, String(i)));
+
+  $('markets').innerHTML = MARKETS.map(m => `
+    <div class="market">
+      <div class="name" id="lbl_${m.key}"><i aria-hidden="true">${m.icon}</i>${m.name}</div>
+      <div class="radio-group" role="radiogroup" aria-labelledby="lbl_${m.key}" data-market="${m.key}">
+        ${CHOICES.map(c => `<label class="chip ${c.cls}"><input type="radio" name="${m.key}" value="${c.v}"><span>${c.t}</span></label>`).join('')}
+      </div>
+    </div>`).join('');
+  $('markets').addEventListener('change', e => {
+    const g = e.target.closest('.radio-group'); if (!g) return;
+    g.querySelectorAll('.chip').forEach(ch => ch.classList.toggle('active', ch.querySelector('input').checked));
+  });
+})();
+
+const getChoice = key => (document.querySelector(`input[name="${key}"]:checked`) || {}).value || '';
+function clearChoices() {
+  document.querySelectorAll('#markets input').forEach(i => { i.checked = false; });
+  document.querySelectorAll('#markets .chip').forEach(ch => ch.classList.remove('active'));
+}
+
+/* ===== Loading ===== */
+function showLoading(show = true, msg = '載入中…') {
+  let el = $('spinner');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'spinner';
+    el.innerHTML = `<div class="spinner-overlay"><div class="spinner"></div><div id="spinnerMsg" style="color:#374151;font-weight:600"></div></div>`;
+    document.body.appendChild(el);
+  }
+  $('spinnerMsg').textContent = msg;
+  el.style.display = show ? 'block' : 'none';
+}
+
+/* ===== 共用 POST JSON（不設定 Content-Type，避免 CORS 預檢） ===== */
+async function postJSON(url, payload) {
+  const res = await fetch(url, { method: 'POST', body: JSON.stringify(payload) });
+  const raw = await res.text();
+  try { return JSON.parse(raw); }
+  catch { throw new Error('後端未回傳 JSON：' + raw.slice(0, 100)); }
+}
+
+/* ===== 顯示題目 ===== */
+$('btnFetch').addEventListener('click', async () => {
+  if (state.fetching) return;
+  toast('msg1', '');
+  const cls = state.cls, group = $('group').value, qno = Number($('qno').value);
+  if (!cls) return toast('msg1', '請先選擇班級。', false);
+  if (!group) return toast('msg1', '請選擇組別。', false);
+  if (!qno || qno < 1 || qno > MAX_QNO) return toast('msg1', `請選擇題號（1–${MAX_QNO}）。`, false);
+
+  try {
+    state.fetching = true; $('btnFetch').disabled = true; showLoading(true, '載入題目…');
+    const data = await postJSON(GAS_ENDPOINT, { action: 'requestQuestion', payload: { cls, group, qno } });
+    if (!data.ok) throw new Error(data.message || '取得題目失敗');
+    $('qbox').textContent = data.question?.text || `第 ${qno} 題`;
+    $('badgeInfo').textContent = `${cls} 班｜第 ${group} 組｜第 ${qno} 題`;
+    state.ctx = { cls, group: String(group), qno: String(qno) };
+    clearChoices();
+    toast('msg2', '');
+    showStep(2);
+  } catch (err) {
+    toast('msg1', '⚠️ ' + (err.message || '連線失敗'), false);
+  } finally {
+    state.fetching = false; $('btnFetch').disabled = false; showLoading(false);
+  }
+});
+
+/* ===== 清除、返回、下一題 ===== */
+$('btnReset1').addEventListener('click', () => {
+  state.cls = '';
+  $('classSeg').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', 'false'));
+  $('group').value = ''; $('qno').value = '';
+  toast('msg1', '欄位已清除。', true);
+});
+$('btnBack').addEventListener('click', () => { toast('msg2', ''); showStep(1); });
+$('btnNext').addEventListener('click', () => { $('qno').value = ''; toast('msg1', ''); showStep(1); });
+
+/* ===== 送出作答 ===== */
+$('btnSubmit').addEventListener('click', async () => {
+  if (state.submitting) return;
+  toast('msg2', '');
+  const ans = {};
+  MARKETS.forEach(m => { ans[m.key] = getChoice(m.key); });
+  const missing = MARKETS.filter(m => !ans[m.key]).map(m => m.name);
+  if (missing.length) return toast('msg2', `還沒選：${missing.join('、')}`, false);
+
+  try {
+    state.submitting = true; $('btnSubmit').disabled = true; showLoading(true, '送出中…');
+    const payload = { ...state.ctx, ...ans };
+    const data = await postJSON(GAS_ENDPOINT, { action: 'submitAnswer', payload });
+    if (!data.ok) throw new Error(data.message || '送出失敗');
+    $('doneInfo').textContent = `${state.ctx.cls} 班 第 ${state.ctx.group} 組・第 ${state.ctx.qno} 題已送出，感謝作答！`;
+    showStep(3);
+  } catch (err) {
+    toast('msg2', '⚠️ ' + (err.message || '連線失敗'), false);
+  } finally {
+    state.submitting = false; $('btnSubmit').disabled = false; showLoading(false);
+  }
+});
+</script>
+</body>
+</html>
