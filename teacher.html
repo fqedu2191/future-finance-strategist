@@ -69,7 +69,7 @@
   .stat .v { font-size: 24px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
   .stat .h { font-size: 12px; color: var(--muted); }
 
-  .tabs { display: flex; gap: 4px; overflow-x: auto; margin-bottom: 10px; scrollbar-width: none; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
   .tabs::-webkit-scrollbar { display: none; }
   .tab { flex: 0 0 auto; padding: 8px 14px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; }
   .tab[aria-selected="true"] { background: var(--ink); color: #fff; }
@@ -79,6 +79,7 @@
   .hint { font-size: 12px; color: var(--muted); }
   .empty { padding: 32px 12px; text-align: center; color: var(--muted); }
 
+  .tw { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: middle; }
   th { font-size: 12px; color: var(--muted); font-weight: 600; background: #f8fafc; position: sticky; top: 0; z-index: 1; }
@@ -122,6 +123,17 @@
   .dlg .foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
   .dlg .msg { white-space: pre-wrap; margin: 10px 0 16px; color: #374151; }
   .hidden { display: none !important; }
+  @media (max-width: 1100px) {
+    table.cards-md thead { display: none; }
+    table.cards-md, table.cards-md tbody, table.cards-md tr { display: block; width: 100%; }
+    table.cards-md tr { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; background: #fff;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 16px; }
+    table.cards-md td { display: block; border: 0; padding: 4px 0; text-align: left; }
+    table.cards-md td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 12px; margin-bottom: 2px; }
+    table.cards-md td.full { grid-column: 1 / -1; }
+    table.cards-md td.pool { background: var(--gold-soft); border-radius: 8px; padding: 4px 8px; }
+    table.cards-md .qtext { max-width: none; }
+  }
 
   #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 50; max-width: calc(100vw - 24px); }
   #toast .t { padding: 10px 16px; border-radius: 10px; box-shadow: var(--shadow); font-weight: 600; }
@@ -132,6 +144,7 @@
   .spin { width: 42px; height: 42px; border: 5px solid #cbd5e1; border-top-color: var(--gold); border-radius: 50%; animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
+  /* 卡片式排版：手機（720px 以下）全部表格；題目分析欄位多，1100px 以下就改卡片 */
   @media (max-width: 720px) {
     table.cards thead { display: none; }
     table.cards, table.cards tbody, table.cards tr, table.cards td { display: block; width: 100%; }
@@ -140,7 +153,10 @@
     table.cards td::before { content: attr(data-label); color: var(--muted); font-size: 13px; text-align: left; flex: 0 0 auto; }
     table.cards td.full { display: block; text-align: left; }
     table.cards td.full::before { display: block; margin-bottom: 4px; }
+    table.cards td.pool { background: transparent; }
     .qtext { max-width: none; }
+    .classbar .hint { width: 100%; }
+    .seg button { padding: 8px 12px; }
     .hero .toolbar { width: 100%; }
     .hero .toolbar .btn { flex: 1 1 auto; }
   }
@@ -444,7 +460,7 @@ function renderRank(v) {
   $('#panel').innerHTML = `
     <div class="panel-head"><h2>${esc(CLS)} 班排行榜${v.q ? `｜第 ${esc(v.q)} 題` : ''}</h2>
       <span class="hint">每組每題只計第一次作答</span></div>
-    <table class="cards"><thead><tr>
+    <div class="tw"><table class="cards"><thead><tr>
       <th class="c">名次</th><th>組別</th><th class="num">總分</th><th class="num">作答題數</th>
       <th class="num">送出次數</th><th class="num">平均每題</th><th>最近作答</th></tr></thead>
     <tbody>${list.map(o => `<tr>
@@ -454,7 +470,7 @@ function renderRank(v) {
       <td class="num" data-label="作答題數">${o.qs.size}</td>
       <td class="num" data-label="送出次數"><span>${o.subs}${o.subs > o.qs.size ? ' <span class="tag warn">含重複</span>' : ''}</span></td>
       <td class="num" data-label="平均每題">${fmtNum(o.total / o.n)}</td>
-      <td data-label="最近作答">${fmtTime(o.last)}</td></tr>`).join('')}</tbody></table>`;
+      <td data-label="最近作答">${fmtTime(o.last)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
 function renderDetail(v) {
@@ -465,7 +481,7 @@ function renderDetail(v) {
   $('#panel').innerHTML = `
     <div class="panel-head"><h2>${esc(CLS)} 班作答明細（${rows.length} 筆）</h2>
       <span class="hint">綠色＝答對、紅色＝答錯（依目前 AnswerKey）；正／中／負</span></div>
-    <table class="cards"><thead><tr>
+    <div class="tw"><table class="cards"><thead><tr>
       <th>時間</th><th>組別</th><th>題號</th>${MARKETS.map(([m, n]) => `<th class="c${POOL_KEYS.has(m) ? ' pool' : ''}">${n}</th>`).join('')}
       <th class="num">分數</th><th>備註</th><th></th></tr></thead>
     <tbody>${shown.map(r => {
@@ -495,7 +511,7 @@ function renderQuestion(v) {
     `<div class="bar" title="${Math.round(p * 100)}%"><i style="width:${Math.round(p * 100)}%"></i></div><div class="pct">${Math.round(p * 100)}%</div>`;
   $('#panel').innerHTML = `
     <div class="panel-head"><h2>${esc(CLS)} 班題目分析</h2><span class="hint">各市場答對率（只計第一次作答）；可看出哪個市場最容易判斷錯誤</span></div>
-    <table class="cards"><thead><tr><th>題號</th><th>題目</th><th class="num">作答組數</th><th class="num">平均</th>
+    <div class="tw"><table class="cards cards-md"><thead><tr><th>題號</th><th>題目</th><th class="num">作答組數</th><th class="num">平均</th>
       ${MARKETS.map(([m, n]) => `<th class="${POOL_KEYS.has(m) ? 'pool' : ''}">${n}</th>`).join('')}</tr></thead>
     <tbody>${qnos.map(q => {
       const list = by.get(q), k = DATA.keyMap[q];
@@ -512,7 +528,7 @@ function renderQuestion(v) {
           const p = a && answered.length ? answered.filter(r => r[m] === a).length / answered.length : null;
           return `<td data-label="${n}${a ? `（正解 ${SIGN_TEXT[a]}）` : ''}"><div>${a ? `<span class="tag key">正解 ${SIGN_TEXT[a]}</span>` : ''}${bar(p)}</div></td>`;
         }).join('')}</tr>`;
-    }).join('')}</tbody></table>`;
+    }).join('')}</tbody></table></div>`;
 }
 
 function renderMatrix(v) {
