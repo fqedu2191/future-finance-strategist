@@ -73,6 +73,7 @@
     .hidden { display: none !important; }
 
     .badge { display: inline-flex; gap: 6px; align-items: center; padding: 6px 14px; border-radius: 999px; background: var(--gold-soft); color: #6b5200; font-weight: 800; font-size: 14px; }
+    .qcat { margin: 14px 0 -6px; font-size: 14px; font-weight: 700; color: var(--navy, #0f1f3d); opacity: .8; }
     .qbox {
       margin-top: 12px; padding: 16px 18px; border-radius: 14px; background: #f8fafc; border-left: 5px solid var(--gold);
       white-space: pre-wrap; overflow-wrap: anywhere; font-size: 16.5px; line-height: 1.85;
@@ -167,7 +168,7 @@
         <select id="group"><option value="" selected disabled>— 請選擇組別 —</option></select>
       </div>
       <div>
-        <label class="field-label" for="qno">題號（1–<span id="qnoMax"></span>）</label>
+        <label class="field-label" for="qno">題號（依五大面向分組）</label>
         <select id="qno"><option value="" selected disabled>— 請選擇題號 —</option></select>
       </div>
     </div>
@@ -183,6 +184,7 @@
   <section id="step2" class="card hidden">
     <div class="steps"><span class="on"></span><span class="on"></span></div>
     <span class="badge" id="badgeInfo">班級・組別・題號</span>
+    <div id="qcat" class="qcat"></div>
     <div id="qbox" class="qbox" aria-live="polite">（載入中…）</div>
     <p class="qhint">依講義的分析架構作答：每個資金池<b>先判斷總體流向</b>，再判斷池內三個市場。<br>每項選 <b>正面</b>、<b>中性</b>（影響不明顯或明顯分化）或 <b>負面</b>。</p>
 
@@ -214,7 +216,62 @@
 /* ===== 系統設定（增減班級、組別、題數只要改這裡） ===== */
 const GAS_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxzPyV4gEfQ4mbpXXt8umJaagig7fF-Hqqn6TC0EnrOvTROzSPLb55bVokJP3AqmooeyA/exec';
 const CLASSES = ['A', 'B', 'C'];
-const MAX_GROUP = 50, MAX_QNO = 50;
+const MAX_GROUP = 50;
+/* ===== 題號對照：五大面向（顯示題號 → 系統內部題號）；新增題目時三個網頁與協作平台要一起改 ===== */
+const CATS = [{"no": 1, "name": "系統性信用與銀行危機", "brief": "信用崩盤、銀行擠兌、流動性凍結"}, {"no": 2, "name": "外部黑天鵝與實體停擺", "brief": "疫情、戰爭、天災讓實體經濟驟停"}, {"no": 3, "name": "跨國貨幣與主權債務危機", "brief": "美元抽離、匯率崩跌、國家違約"}, {"no": 4, "name": "央行暴力緊縮與通膨衝擊", "brief": "央行急升息收水、利率飆升"}, {"no": 5, "name": "資產泡沫破裂與結構崩盤", "brief": "高槓桿泡沫破滅、資產負債表衰退"}];
+const QS = [
+  ["1.1", 1, "2008 年全球金融海嘯"],
+  ["1.2", 2, "1998 年 LTCM 危機與俄債違約"],
+  ["1.3", 3, "2023 年矽谷銀行（SVB）倒閉潮"],
+  ["1.4", 17, "1907 年美國銀行恐慌"],
+  ["1.5", 18, "1984 年大陸伊利諾銀行擠兌危機"],
+  ["1.6", 19, "1974 年赫斯塔特銀行倒閉危機"],
+  ["1.7", 20, "1980 年代美國儲貸危機"],
+  ["1.8", 21, "2007 年法國巴黎銀行凍結三檔次貸基金"],
+  ["1.9", 22, "2019 年 9 月美國回購市場流動性危機"],
+  ["1.10", 23, "2023 年瑞士信貸危機與瑞銀併購案"],
+  ["2.1", 4, "2020 年 COVID-19 疫情（三月股災）"],
+  ["2.2", 5, "1973 年第一次石油危機"],
+  ["2.3", 6, "2022 年俄烏戰爭爆發"],
+  ["2.4", 24, "2001 年 911 恐怖攻擊事件"],
+  ["2.5", 25, "1979 年伊朗革命引發的第二次石油危機"],
+  ["2.6", 26, "1956 年蘇伊士運河危機"],
+  ["2.7", 27, "1990 年波斯灣戰爭（伊拉克入侵科威特）"],
+  ["2.8", 28, "2011 年日本 311 大地震與福島核災"],
+  ["2.9", 29, "2023–2024 年紅海危機"],
+  ["3.1", 7, "1997 年亞洲金融風暴"],
+  ["3.2", 8, "2010–2012 年歐債危機"],
+  ["3.3", 9, "1982 年拉丁美洲債務危機"],
+  ["3.4", 30, "1994 年墨西哥披索危機（龍舌蘭酒危機）"],
+  ["3.5", 31, "2001 年阿根廷主權債務違約"],
+  ["3.6", 32, "1992 年歐洲匯率機制危機（黑色星期三）"],
+  ["3.7", 33, "2014–2015 年俄羅斯盧布與油價雙殺危機"],
+  ["3.8", 34, "2018 年土耳其里拉與新興市場貨幣危機"],
+  ["3.9", 35, "2022 年英國迷你預算案與養老金（LDI）流動性危機"],
+  ["3.10", 36, "2022 年斯里蘭卡主權債務違約與外匯枯竭"],
+  ["4.1", 10, "1979–1981 年伏克爾衝擊（Volcker Shock）"],
+  ["4.2", 11, "2022 年聯準會暴力升息週期"],
+  ["4.3", 12, "1994 年債市大屠殺"],
+  ["4.4", 38, "2018 年聯準會升息縮表引發第四季全球股市急跌"],
+  ["4.5", 39, "1969 年聯準會抗通膨緊縮與信用緊縮"],
+  ["4.6", 40, "1973–1974 年伯恩斯二次緊縮與股市腰斬"],
+  ["4.7", 41, "2004–2006 年葛林斯潘連續 17 次「可預期」升息"],
+  ["4.8", 42, "2011 年歐洲央行特里謝錯誤升息衝擊"],
+  ["4.9", 43, "2024 年日本央行意外升息與日圓套利交易平倉"],
+  ["4.10", 37, "2013 年縮減恐慌（Taper Tantrum）"],
+  ["5.1", 13, "1929 年華爾街股災與大蕭條"],
+  ["5.2", 14, "1987 年黑色星期一"],
+  ["5.3", 15, "1990 年日本泡沫經濟破裂"],
+  ["5.4", 16, "2000 年網路泡沫破裂"],
+  ["5.5", 44, "1720 年英國南海泡沫事件"],
+  ["5.6", 45, "2015 年中國 A 股場外配資槓桿股災"],
+  ["5.7", 46, "1637 年荷蘭鬱金香狂熱泡沫破裂"],
+  ["5.8", 47, "1973–1974 年「漂亮五十」高估值藍籌泡沫破裂"],
+  ["5.9", 48, "2007–2008 年美國次級房貸與房市泡沫破裂"],
+  ["5.10", 49, "2018 年 2 月「波動率末日」（Volmageddon）"],
+  ["5.11", 50, "2021–2022 年中國房地產高槓桿泡沫破裂（三道紅線）"]
+];  // [顯示題號, 內部題號, 題目名稱]
+const QBY = Object.fromEntries(QS.map(([label, no, name]) => [String(no), { label, no, name, cat: CATS[Number(label.split('.')[0]) - 1] }]));
 // 依講義架構：資金池總體流向 → 池內三大市場（共 8 項，每項答對 1 分）
 const POOLS = [
   { key: 'risk', cls: 'risk', name: '風險池', icon: '🔥', desc: '股票、原物料、房地產等風險性資產',
@@ -252,9 +309,13 @@ const state = { cls: '', fetching: false, submitting: false, ctx: null };
     seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
   });
 
-  $('qnoMax').textContent = MAX_QNO;
   for (let i = 1; i <= MAX_GROUP; i++) $('group').add(new Option(`第 ${i} 組`, String(i)));
-  for (let i = 1; i <= MAX_QNO; i++) $('qno').add(new Option(`第 ${i} 題`, String(i)));
+  CATS.forEach(c => {
+    const g = document.createElement('optgroup');
+    g.label = `${c.no}. ${c.name}｜${c.brief}`;
+    QS.filter(q => q[0].split('.')[0] === String(c.no)).forEach(([label, no, name]) => g.appendChild(new Option(`${label}　${name}`, String(no))));
+    $('qno').appendChild(g);
+  });
 
   const row = (m, label, extra) => `
     <div class="market ${extra}">
@@ -306,18 +367,20 @@ async function postJSON(url, payload) {
 $('btnFetch').addEventListener('click', async () => {
   if (state.fetching) return;
   toast('msg1', '');
-  const cls = state.cls, group = $('group').value, qno = Number($('qno').value);
+  const cls = state.cls, group = $('group').value, qno = Number($('qno').value), q = QBY[String(qno)];
   if (!cls) return toast('msg1', '請先選擇班級。', false);
   if (!group) return toast('msg1', '請選擇組別。', false);
-  if (!qno || qno < 1 || qno > MAX_QNO) return toast('msg1', `請選擇題號（1–${MAX_QNO}）。`, false);
+  if (!q) return toast('msg1', '請選擇題號。', false);
 
   try {
     state.fetching = true; $('btnFetch').disabled = true; showLoading(true, '載入題目…');
     const data = await postJSON(GAS_ENDPOINT, { action: 'requestQuestion', payload: { cls, group, qno } });
     if (!data.ok) throw new Error(data.message || '取得題目失敗');
-    $('qbox').textContent = data.question?.text || `第 ${qno} 題`;
-    $('badgeInfo').textContent = `${cls} 班｜第 ${group} 組｜第 ${qno} 題`;
+    $('qcat').textContent = `${q.cat.no}. ${q.cat.name}｜${q.cat.brief}`;
+    $('qbox').textContent = data.question?.text || `第 ${q.label} 題`;
+    $('badgeInfo').textContent = `${cls} 班｜第 ${group} 組｜第 ${q.label} 題`;
     state.ctx = { cls, group: String(group), qno: String(qno) };
+    state.label = q.label;
     clearChoices();
     toast('msg2', '');
     showStep(2);
@@ -352,7 +415,7 @@ $('btnSubmit').addEventListener('click', async () => {
     const payload = { ...state.ctx, ...ans };
     const data = await postJSON(GAS_ENDPOINT, { action: 'submitAnswer', payload });
     if (!data.ok) throw new Error(data.message || '送出失敗');
-    $('doneInfo').textContent = `${state.ctx.cls} 班 第 ${state.ctx.group} 組・第 ${state.ctx.qno} 題已送出，感謝作答！`;
+    $('doneInfo').textContent = `${state.ctx.cls} 班 第 ${state.ctx.group} 組・第 ${state.label} 題已送出，感謝作答！`;
     showStep(3);
   } catch (err) {
     toast('msg2', '⚠️ ' + (err.message || '連線失敗'), false);
