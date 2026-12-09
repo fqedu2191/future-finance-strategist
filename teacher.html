@@ -123,12 +123,17 @@
   .dlg .foot { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
   .dlg .msg { white-space: pre-wrap; margin: 10px 0 16px; color: #374151; }
   .hidden { display: none !important; }
+  tr.catrow td { background: var(--ink); color: #fff; font-weight: 800; padding: 8px 12px; text-align: left; border-radius: 8px; }
+  tr.catrow td span { font-weight: 500; opacity: .75; margin-left: 10px; font-size: 13px; }
+  table.matrix tr.cats th { background: var(--gold-soft); color: var(--ink); font-size: 12px; white-space: nowrap; border-left: 2px solid #fff; }
   @media (max-width: 1100px) {
     table.cards-md thead { display: none; }
     table.cards-md, table.cards-md tbody, table.cards-md tr { display: block; width: 100%; }
     table.cards-md tr { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; background: #fff;
       display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 16px; }
     table.cards-md td { display: block; border: 0; padding: 4px 0; text-align: left; }
+    table.cards-md tr.catrow { display: block; border: 0; padding: 0; background: transparent; margin: 14px 0 8px; }
+    table.cards-md tr.catrow td { padding: 8px 12px; } table.cards-md tr.catrow td::before { content: none; }
     table.cards-md td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 12px; margin-bottom: 2px; }
     table.cards-md td.full { grid-column: 1 / -1; }
     table.cards-md td.pool { background: var(--gold-soft); border-radius: 8px; padding: 4px 8px; }
@@ -151,6 +156,8 @@
     table.cards tr { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; margin-bottom: 10px; background: #fff; }
     table.cards td { display: flex; justify-content: space-between; align-items: center; gap: 12px; border: 0; padding: 5px 0; text-align: right; }
     table.cards td::before { content: attr(data-label); color: var(--muted); font-size: 13px; text-align: left; flex: 0 0 auto; }
+    table.cards tr.catrow { border: 0; padding: 0; background: transparent; margin: 14px 0 8px; }
+    table.cards tr.catrow td { display: block; text-align: left; } table.cards tr.catrow td::before { content: none; }
     table.cards td.full { display: block; text-align: left; }
     table.cards td.full::before { display: block; margin-bottom: 4px; }
     table.cards td.pool { background: transparent; }
@@ -228,7 +235,7 @@
     <div class="form">
       <label>班級<select id="inClass"></select></label>
       <label>組別<input id="inGroup" inputmode="numeric" required></label>
-      <label>題號<input id="inQno" inputmode="numeric" required></label>
+      <label>題號<select id="inQno" required></select></label>
       <label>分數<input id="inScore" type="number" step="any" inputmode="decimal" required></label>
       <label>備註<input id="inNote" placeholder="可留空"></label>
       <label>密碼<input id="inPw" type="password" inputmode="numeric" autocomplete="off" placeholder="提示：四位數字" required></label>
@@ -274,6 +281,65 @@ const fmtTime = ms => ms == null ? '—' : new Date(ms).toLocaleString('zh-TW', 
 const fmtFull = ms => ms == null ? '—' : new Date(ms).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', hour12: false });
 const fmtNum = (n, d = 1) => n == null || !isFinite(n) ? '—' : (Math.round(n * 10 ** d) / 10 ** d).toString();
 const natCmp = (a, b) => String(a).localeCompare(String(b), 'zh-Hant', { numeric: true });
+/* ===== 題號對照：五大面向（顯示題號 → 系統內部題號）；新增題目時三個網頁與協作平台要一起改 ===== */
+const CATS = [{"no": 1, "name": "系統性信用與銀行危機", "brief": "信用崩盤、銀行擠兌、流動性凍結"}, {"no": 2, "name": "外部黑天鵝與實體停擺", "brief": "疫情、戰爭、天災讓實體經濟驟停"}, {"no": 3, "name": "跨國貨幣與主權債務危機", "brief": "美元抽離、匯率崩跌、國家違約"}, {"no": 4, "name": "央行暴力緊縮與通膨衝擊", "brief": "央行急升息收水、利率飆升"}, {"no": 5, "name": "資產泡沫破裂與結構崩盤", "brief": "高槓桿泡沫破滅、資產負債表衰退"}];
+const QS = [
+  ["1.1", 1, "2008 年全球金融海嘯"],
+  ["1.2", 2, "1998 年 LTCM 危機與俄債違約"],
+  ["1.3", 3, "2023 年矽谷銀行（SVB）倒閉潮"],
+  ["1.4", 17, "1907 年美國銀行恐慌"],
+  ["1.5", 18, "1984 年大陸伊利諾銀行擠兌危機"],
+  ["1.6", 19, "1974 年赫斯塔特銀行倒閉危機"],
+  ["1.7", 20, "1980 年代美國儲貸危機"],
+  ["1.8", 21, "2007 年法國巴黎銀行凍結三檔次貸基金"],
+  ["1.9", 22, "2019 年 9 月美國回購市場流動性危機"],
+  ["1.10", 23, "2023 年瑞士信貸危機與瑞銀併購案"],
+  ["2.1", 4, "2020 年 COVID-19 疫情（三月股災）"],
+  ["2.2", 5, "1973 年第一次石油危機"],
+  ["2.3", 6, "2022 年俄烏戰爭爆發"],
+  ["2.4", 24, "2001 年 911 恐怖攻擊事件"],
+  ["2.5", 25, "1979 年伊朗革命引發的第二次石油危機"],
+  ["2.6", 26, "1956 年蘇伊士運河危機"],
+  ["2.7", 27, "1990 年波斯灣戰爭（伊拉克入侵科威特）"],
+  ["2.8", 28, "2011 年日本 311 大地震與福島核災"],
+  ["2.9", 29, "2023–2024 年紅海危機"],
+  ["3.1", 7, "1997 年亞洲金融風暴"],
+  ["3.2", 8, "2010–2012 年歐債危機"],
+  ["3.3", 9, "1982 年拉丁美洲債務危機"],
+  ["3.4", 30, "1994 年墨西哥披索危機（龍舌蘭酒危機）"],
+  ["3.5", 31, "2001 年阿根廷主權債務違約"],
+  ["3.6", 32, "1992 年歐洲匯率機制危機（黑色星期三）"],
+  ["3.7", 33, "2014–2015 年俄羅斯盧布與油價雙殺危機"],
+  ["3.8", 34, "2018 年土耳其里拉與新興市場貨幣危機"],
+  ["3.9", 35, "2022 年英國迷你預算案與養老金（LDI）流動性危機"],
+  ["3.10", 36, "2022 年斯里蘭卡主權債務違約與外匯枯竭"],
+  ["4.1", 10, "1979–1981 年伏克爾衝擊（Volcker Shock）"],
+  ["4.2", 11, "2022 年聯準會暴力升息週期"],
+  ["4.3", 12, "1994 年債市大屠殺"],
+  ["4.4", 38, "2018 年聯準會升息縮表引發第四季全球股市急跌"],
+  ["4.5", 39, "1969 年聯準會抗通膨緊縮與信用緊縮"],
+  ["4.6", 40, "1973–1974 年伯恩斯二次緊縮與股市腰斬"],
+  ["4.7", 41, "2004–2006 年葛林斯潘連續 17 次「可預期」升息"],
+  ["4.8", 42, "2011 年歐洲央行特里謝錯誤升息衝擊"],
+  ["4.9", 43, "2024 年日本央行意外升息與日圓套利交易平倉"],
+  ["4.10", 37, "2013 年縮減恐慌（Taper Tantrum）"],
+  ["5.1", 13, "1929 年華爾街股災與大蕭條"],
+  ["5.2", 14, "1987 年黑色星期一"],
+  ["5.3", 15, "1990 年日本泡沫經濟破裂"],
+  ["5.4", 16, "2000 年網路泡沫破裂"],
+  ["5.5", 44, "1720 年英國南海泡沫事件"],
+  ["5.6", 45, "2015 年中國 A 股場外配資槓桿股災"],
+  ["5.7", 46, "1637 年荷蘭鬱金香狂熱泡沫破裂"],
+  ["5.8", 47, "1973–1974 年「漂亮五十」高估值藍籌泡沫破裂"],
+  ["5.9", 48, "2007–2008 年美國次級房貸與房市泡沫破裂"],
+  ["5.10", 49, "2018 年 2 月「波動率末日」（Volmageddon）"],
+  ["5.11", 50, "2021–2022 年中國房地產高槓桿泡沫破裂（三道紅線）"]
+];  // [顯示題號, 內部題號, 題目名稱]
+const QBY = Object.fromEntries(QS.map(([label, no, name], i) => [String(no), { label, name, i, cat: CATS[Number(label.split('.')[0]) - 1] }]));
+const QL = q => QBY[q]?.label || String(q);                       // 內部題號 → 顯示題號（如 1.1）
+const qCmp = (a, b) => (QBY[a]?.i ?? 999) - (QBY[b]?.i ?? 999) || natCmp(a, b);  // 依五大面向排序
+const qOptions = () => CATS.map(c => `<optgroup label="${esc(`${c.no}. ${c.name}`)}">` +
+  QS.filter(q => q[0].split('.')[0] === String(c.no)).map(([l, no, n]) => `<option value="${no}">${esc(`${l}　${n}`)}</option>`).join('') + '</optgroup>').join('');
 const maxScore = () => MARKETS.length * (DATA?.pointsPerCorrect || 1);
 const classes = () => DATA?.classes || ['A', 'B', 'C'];
 
@@ -368,9 +434,9 @@ function fillFilters() {
   };
   const rows = classRows();
   const groups = [...new Set(rows.map(r => r.group))].sort(natCmp);
-  const qnos = [...new Set([...rows.map(r => r.qno), ...(DATA.answerKey || []).map(k => k.qno)])].sort(natCmp);
+  const qnos = [...new Set([...rows.map(r => r.qno), ...(DATA.answerKey || []).map(k => k.qno)])].sort(qCmp);
   keep($('#fGroup'), groups, `全部組別（${groups.length}）`, v => `第 ${v} 組`);
-  keep($('#fQno'), qnos, `全部題號（${qnos.length}）`, v => `第 ${v} 題`);
+  keep($('#fQno'), qnos, `全部題號（${qnos.length}）`, v => QBY[v] ? `${QBY[v].label}　${QBY[v].name}` : `第 ${v} 題`);
 }
 
 /* ---------- 計算 ---------- */
@@ -431,7 +497,7 @@ function renderBanner() {
   const c = DATA.consistency;
   if (c.ok) { $('#banner').innerHTML = ''; return; }
   const items = c.diffs.slice(0, 8).map(d =>
-    `<li>${esc(d.cls)} 班 第 ${esc(d.group)} 組 第 ${esc(d.qno)} 題 ${esc(d.score)} 分：${d.delta > 0 ? `Responses 多 ${d.delta} 筆` : `Scores 多 ${-d.delta} 筆`}</li>`).join('');
+    `<li>${esc(d.cls)} 班 第 ${esc(d.group)} 組 第 ${esc(QL(d.qno))} 題 ${esc(d.score)} 分：${d.delta > 0 ? `Responses 多 ${d.delta} 筆` : `Scores 多 ${-d.delta} 筆`}</li>`).join('');
   $('#banner').innerHTML = `<div class="banner">
     <b>⚠️ Scores 與 Responses 不一致</b>（Responses ${c.resCount} 筆、Scores ${c.scoCount} 筆，共 ${c.diffTotal} 項差異）。
     排行榜 API 讀的是 Scores，可能與本頁顯示不同；修改功能會暫停，直到兩邊一致。
@@ -458,7 +524,7 @@ function renderRank(v) {
   const list = ranking(v.effAllGroups, v.byQ).filter(o => !v.g || o.group === v.g);
   if (!list.length) return $('#panel').innerHTML = `<div class="empty">${esc(CLS)} 班目前沒有作答紀錄</div>`;
   $('#panel').innerHTML = `
-    <div class="panel-head"><h2>${esc(CLS)} 班排行榜${v.q ? `｜第 ${esc(v.q)} 題` : ''}</h2>
+    <div class="panel-head"><h2>${esc(CLS)} 班排行榜${v.q ? `｜第 ${esc(QL(v.q))} 題` : ''}</h2>
       <span class="hint">每組每題只計第一次作答</span></div>
     <div class="tw"><table class="cards"><thead><tr>
       <th class="c">名次</th><th>組別</th><th class="num">總分</th><th class="num">作答題數</th>
@@ -490,7 +556,7 @@ function renderDetail(v) {
       return `<tr class="${counted ? '' : 'muted-row'}">
         <td data-label="時間">${fmtTime(r.ts)}</td>
         <td data-label="組別">第 ${esc(r.group)} 組</td>
-        <td data-label="題號">第 ${esc(r.qno)} 題</td>
+        <td data-label="題號">第 ${esc(QL(r.qno))} 題</td>
         ${MARKETS.map(([m, n]) => `<td class="c${POOL_KEYS.has(m) ? ' pool' : ''}" data-label="${n}">${signCell(r[m], key[m])}</td>`).join('')}
         <td class="num" data-label="分數"><span><b>${r.score ?? '—'}</b>${counted ? '' : ' <span class="tag">不計分</span>'}</span></td>
         <td data-label="備註">${esc(r.note) || '<span class="hint">—</span>'}</td>
@@ -505,8 +571,9 @@ function renderDetail(v) {
 function renderQuestion(v) {
   const by = new Map();
   for (const r of v.eff) { if (!by.has(r.qno)) by.set(r.qno, []); by.get(r.qno).push(r); }
-  const qnos = [...by.keys()].sort(natCmp);
+  const qnos = [...by.keys()].sort(qCmp);
   if (!qnos.length) return $('#panel').innerHTML = '<div class="empty">沒有符合條件的作答</div>';
+  let lastCat = null;
   const bar = p => p == null ? '<span class="hint">—</span>' :
     `<div class="bar" title="${Math.round(p * 100)}%"><i style="width:${Math.round(p * 100)}%"></i></div><div class="pct">${Math.round(p * 100)}%</div>`;
   $('#panel').innerHTML = `
@@ -514,11 +581,13 @@ function renderQuestion(v) {
     <div class="tw"><table class="cards cards-md"><thead><tr><th>題號</th><th>題目</th><th class="num">作答組數</th><th class="num">平均</th>
       ${MARKETS.map(([m, n]) => `<th class="${POOL_KEYS.has(m) ? 'pool' : ''}">${n}</th>`).join('')}</tr></thead>
     <tbody>${qnos.map(q => {
+      const c = QBY[q]?.cat, head = c && c !== lastCat ? `<tr class="catrow"><td colspan="12">${esc(`${c.no}. ${c.name}`)}<span>${esc(c.brief)}</span></td></tr>` : '';
+      if (c) lastCat = c;
       const list = by.get(q), k = DATA.keyMap[q];
       const sc = list.filter(r => r.score != null);
       const avg = sc.length ? sc.reduce((s, r) => s + r.score, 0) / sc.length : null;
-      return `<tr>
-        <td data-label="題號"><b>第 ${esc(q)} 題</b></td>
+      return `${head}<tr>
+        <td data-label="題號"><b>第 ${esc(QL(q))} 題</b></td>
         <td class="full" data-label="題目"><div class="qtext">${k?.text ? `<details><summary>${esc(k.text)}</summary></details>` : '<span class="hint">（AnswerKey 找不到此題）</span>'}</div></td>
         <td class="num" data-label="作答組數">${list.length}</td>
         <td class="num" data-label="平均"><b>${fmtNum(avg)}</b></td>
@@ -533,7 +602,9 @@ function renderQuestion(v) {
 
 function renderMatrix(v) {
   const groups = [...new Set(v.eff.map(r => r.group))].sort(natCmp);
-  const qnos = [...new Set(v.eff.map(r => r.qno))].sort(natCmp);
+  const qnos = [...new Set(v.eff.map(r => r.qno))].sort(qCmp);
+  const spans = [];
+  qnos.forEach(q => { const c = QBY[q]?.cat?.no ?? '其他'; if (spans.length && spans[spans.length - 1].c === c) spans[spans.length - 1].n++; else spans.push({ c, n: 1 }); });
   if (!groups.length) return $('#panel').innerHTML = '<div class="empty">沒有符合條件的作答</div>';
   const cell = new Map();
   for (const r of v.eff) { const k = r.group + '|' + r.qno; cell.set(k, (cell.get(k) || 0) + (r.score || 0)); }
@@ -541,7 +612,7 @@ function renderMatrix(v) {
   const heat = s => { const p = Math.max(0, Math.min(1, s / ms)); return `background: rgba(29,78,216,${(0.08 + p * 0.45).toFixed(2)})`; };
   $('#panel').innerHTML = `
     <div class="panel-head"><h2>${esc(CLS)} 班成績總表（組別 × 題號）</h2><span class="hint">每組每題只計第一次作答；空白＝未作答</span></div>
-    <div class="scroll"><table class="matrix"><thead><tr><th>組別</th>${qnos.map(q => `<th class="c">Q${esc(q)}</th>`).join('')}<th class="num">總分</th></tr></thead>
+    <div class="scroll"><table class="matrix"><thead><tr class="cats"><th></th>${spans.map(x => `<th class="c" colspan="${x.n}" title="${esc(CATS[x.c - 1]?.name || '')}">${esc(String(x.c))}${CATS[x.c - 1] ? '. ' + esc(CATS[x.c - 1].name) : ''}</th>`).join('')}<th></th></tr><tr><th>組別</th>${qnos.map(q => `<th class="c" title="${esc(QBY[q]?.name || '')}">${esc(QL(q))}</th>`).join('')}<th class="num">總分</th></tr></thead>
     <tbody>${groups.map(g => {
       let total = 0;
       const tds = qnos.map(q => {
@@ -560,11 +631,12 @@ function openForm(mode, r) {
   formMode = mode; formRef = r ? { row: r.row, ts: r.ts, cls: r.cls, group: r.group, qno: r.qno } : null;
   $('#formTitle').textContent = mode === 'edit' ? '修改作答' : '補登成績';
   $('#formHint').textContent = mode === 'edit'
-    ? `原紀錄：${r.cls} 班・第 ${r.group} 組・第 ${r.qno} 題・${fmtFull(r.ts)}`
+    ? `原紀錄：${r.cls} 班・第 ${r.group} 組・第 ${QL(r.qno)} 題・${fmtFull(r.ts)}`
     : '新增一筆成績到 Responses，Scores 會自動同步。';
   $('#inClass').innerHTML = classes().map(c => `<option value="${esc(c)}">${esc(c)} 班</option>`).join('');
   $('#inClass').value = r ? r.cls : CLS;
   $('#inGroup').value = r ? r.group : ($('#fGroup').value || '');
+  if (!$('#inQno').options.length) $('#inQno').innerHTML = '<option value="" disabled>— 選擇題號 —</option>' + qOptions();
   $('#inQno').value = r ? r.qno : ($('#fQno').value || '');
   $('#inScore').value = r ? (r.score ?? '') : '';
   $('#inNote').value = r ? (r.note || '') : '';
@@ -589,7 +661,7 @@ $('#panel').addEventListener('click', async e => {
   if (ed) openForm('edit', find(ed.dataset.edit));
   if (del) {
     const r = find(del.dataset.del);
-    const ans = await askPw('刪除這筆作答？', `${r.cls} 班・第 ${r.group} 組・第 ${r.qno} 題・${r.score ?? '—'} 分\n${fmtFull(r.ts)}\n\nResponses 與 Scores 都會一起刪除。`, '刪除', true);
+    const ans = await askPw('刪除這筆作答？', `${r.cls} 班・第 ${r.group} 組・第 ${QL(r.qno)} 題・${r.score ?? '—'} 分\n${fmtFull(r.ts)}\n\nResponses 與 Scores 都會一起刪除。`, '刪除', true);
     if (!ans) return;
     try { setData(await run('刪除中…', 'deleteResponse', ans.pw, { row: r.row, ts: r.ts, cls: r.cls, group: r.group, qno: r.qno })); toast('已刪除'); } catch (e) {}
   }
